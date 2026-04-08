@@ -1,0 +1,368 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Wolf's Log</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: #0e0e0e; color: #e0e0e0; padding: 1rem; max-width: 900px; margin: 0 auto; }
+  .header { background: #111; border-radius: 12px; padding: 1.25rem 1.5rem; margin-bottom: 1rem; }
+  .quote { font-size: 13px; color: #aaa; font-style: italic; margin-bottom: 2px; }
+  .quote-author { font-size: 11px; color: #555; }
+  .progress-bar { height: 6px; background: #222; border-radius: 3px; margin: 1rem 0 4px; overflow: hidden; }
+  .progress-fill { height: 100%; background: #c8a84b; border-radius: 3px; transition: width 0.4s; }
+  .progress-label { display: flex; justify-content: space-between; font-size: 12px; color: #666; }
+  .tabs { display: flex; gap: 8px; margin-bottom: 1rem; flex-wrap: wrap; align-items: center; }
+  .tab { padding: 6px 14px; border-radius: 8px; border: 0.5px solid #333; background: transparent; color: #888; cursor: pointer; font-size: 13px; }
+  .tab.active { border-color: #c8a84b; background: #c8a84b18; color: #c8a84b; }
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  @media (max-width: 600px) { .grid { grid-template-columns: 1fr; } .goals-grid { grid-template-columns: 1fr !important; } }
+  .card { background: #161616; border: 0.5px solid #2a2a2a; border-radius: 12px; padding: 1rem 1.25rem; margin-bottom: 12px; }
+  .card-title { font-size: 12px; font-weight: 500; color: #c8a84b; margin-bottom: 12px; text-transform: uppercase; letter-spacing: 0.05em; }
+  input[type=text], input[type=date], textarea { background: #1e1e1e; border: 0.5px solid #333; border-radius: 8px; color: #e0e0e0; font-size: 13px; padding: 7px 10px; width: 100%; font-family: inherit; }
+  textarea { resize: vertical; min-height: 80px; line-height: 1.6; }
+  input[type=text]:focus, textarea:focus { outline: none; border-color: #c8a84b55; }
+  .btn { padding: 6px 12px; border-radius: 8px; border: 0.5px solid #333; background: transparent; color: #888; cursor: pointer; font-size: 12px; font-family: inherit; }
+  .btn.gold { border-color: #c8a84b; background: #c8a84b18; color: #c8a84b; }
+  .btn.gold:hover { background: #c8a84b30; }
+  .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+  .task-row { display: flex; align-items: center; gap: 8px; padding: 5px 0; border-bottom: 0.5px solid #222; }
+  .task-row:last-child { border-bottom: none; }
+  .habit-row { display: flex; align-items: center; justify-content: space-between; padding: 6px 0; border-bottom: 0.5px solid #222; }
+  .habit-row:last-child { border-bottom: none; }
+  .streak { font-size: 11px; color: #c8a84b; background: #c8a84b18; padding: 2px 7px; border-radius: 99px; white-space: nowrap; }
+  .stage-bar { display: flex; gap: 3px; margin: 4px 0 6px; }
+  .stage-dot { height: 5px; flex: 1; border-radius: 3px; background: #2a2a2a; }
+  .stage-dot.done { background: #c8a84b; }
+  .stage-dot.active { background: #c8a84b55; }
+  .goals-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .sync-dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; margin-right: 5px; }
+  .sync-dot.synced { background: #3a9; }
+  .sync-dot.error { background: #e55; }
+  .sync-dot.saving, .sync-dot.loading { background: #c8a84b; }
+  .sync-dot.idle { background: #555; }
+  .recap-box { margin-top: 12px; padding: 12px; background: #c8a84b0d; border-left: 2px solid #c8a84b; border-radius: 0 8px 8px 0; font-size: 13px; line-height: 1.7; white-space: pre-wrap; }
+  .add-row { display: flex; gap: 6px; margin-bottom: 10px; }
+  .add-row input { flex: 1; }
+  .close-btn { margin-left: auto; }
+  .done-text { text-decoration: line-through; color: #555; }
+  .remove-btn { background: none; border: none; color: #444; cursor: pointer; font-size: 16px; padding: 0 2px; line-height: 1; }
+  .remove-btn:hover { color: #888; }
+  input[type=checkbox] { accent-color: #c8a84b; width: 14px; height: 14px; flex-shrink: 0; }
+  .setup-wrap { max-width: 420px; margin: 2rem auto; }
+  .setup-label { font-size: 12px; color: #888; margin-bottom: 4px; display: block; }
+  .setup-input { margin-bottom: 14px; }
+  .error-text { font-size: 12px; color: #e55; margin-bottom: 12px; }
+  .loading-screen { display: flex; align-items: center; justify-content: center; min-height: 200px; flex-direction: column; gap: 8px; }
+  .header-top { display: flex; justify-content: space-between; align-items: flex-start; }
+  .sync-status { font-size: 11px; color: #555; white-space: nowrap; margin-left: 12px; }
+  .goal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 2px; }
+  .goal-name { font-size: 12px; font-weight: 500; color: #ccc; }
+  .goal-count { font-size: 11px; color: #555; }
+  .goal-stage { font-size: 11px; color: #c8a84b; }
+  .goal-btns { display: flex; gap: 4px; }
+  .goal-footer { display: flex; justify-content: space-between; align-items: center; }
+  .day-closed { margin-left: auto; font-size: 12px; color: #c8a84b; }
+</style>
+</head>
+<body>
+
+<div id="app"></div>
+
+<script>
+const SERVER_URL = "https://script.google.com/macros/s/AKfycbxCgMj3LJHx5nu72onRarTNMEqBw0es6G2VNP6xyU240JH_vDZnod831PF9RZJWzWi2/exec";
+
+const QUOTES = [
+  { text: "Waste no more time arguing what a good man should be. Be one.", author: "Marcus Aurelius" },
+  { text: "You have power over your mind, not outside events. Realize this and you find strength.", author: "Marcus Aurelius" },
+  { text: "The obstacle is the way.", author: "Marcus Aurelius" },
+  { text: "Discipline is the bridge between goals and accomplishment.", author: "Jim Rohn" },
+  { text: "Do not pray for an easy life. Pray for the strength to endure a difficult one.", author: "Bruce Lee" },
+  { text: "A man who conquers himself is greater than one who conquers a thousand men.", author: "Buddha" },
+  { text: "Hard times create strong men. Strong men create good times.", author: "G. Michael Hopf" },
+  { text: "The wolf on the hill is never as hungry as the wolf climbing it.", author: "Unknown" },
+  { text: "Iron sharpens iron. What sharpens you?", author: "Proverbs 27:17" },
+  { text: "Be savage enough to sit with your discomfort and wise enough to grow from it.", author: "Unknown" },
+  { text: "It does not matter how slowly you go, as long as you do not stop.", author: "Confucius" },
+  { text: "First, forget inspiration. Habit is more dependable.", author: "Octavia Butler" },
+];
+
+const DEFAULT_HABITS = [
+  "Morning routine completed",
+  "Deep work block (2h+)",
+  "No mindless scrolling",
+  "Exercise / movement",
+  "Read or learn something",
+  "Sleep before midnight",
+];
+
+const DEFAULT_GOALS = [
+  { name: "Complete AI Automation Quest", stages: ["Day 1","Day 2","Day 3","Day 4","Day 5","Day 6","Day 7"] },
+  { name: "Close first freelance client", stages: ["Prospect","Pitched","Negotiating","Closed"] },
+  { name: "Publish first micro-SaaS", stages: ["Idea","Built","Launched","First user"] },
+  { name: "biTS partnership (Astha IT)", stages: ["Intro","Proposal","MOU","Active"] },
+];
+
+function todayKey() { return new Date().toISOString().slice(0,10); }
+function quoteOfDay() { const d = new Date(); return QUOTES[(d.getDate()+d.getMonth()) % QUOTES.length]; }
+
+async function serverGet(tab) {
+  const r = await fetch(`${SERVER_URL}?action=read&tab=${tab}`);
+  const d = await r.json();
+  if (d.error) throw new Error(d.error);
+  return d.values || [];
+}
+
+async function serverAppend(tab, rows) {
+  const r = await fetch(`${SERVER_URL}?action=append&tab=${encodeURIComponent(tab)}&rows=${encodeURIComponent(JSON.stringify(rows))}`);
+  const d = await r.json();
+  if (d.error) throw new Error(d.error);
+  return d;
+}
+
+let state = {
+  step: "loading",
+  syncStatus: "idle",
+  activeTab: "today",
+  selectedDate: todayKey(),
+  tasks: [],
+  newTask: "",
+  habits: DEFAULT_HABITS.map(n => ({ name: n, done: false, streak: 0 })),
+  goals: DEFAULT_GOALS.map(g => ({ ...g, current: 0 })),
+  journal: "",
+  recap: "",
+  recapLoading: false,
+  dayOpen: true,
+  error: "",
+};
+
+function setState(patch) {
+  state = { ...state, ...patch };
+  render();
+}
+
+async function loadFromServer(date) {
+  setState({ syncStatus: "loading" });
+  try {
+    const [jRows, tRows, hRows, gRows] = await Promise.all([
+      serverGet("journal"), serverGet("tasks"), serverGet("habits"), serverGet("goals")
+    ]);
+    const jRow = jRows.find(r => r[0] === date);
+    const journal = jRow?.[1] || "";
+    const recap = jRow?.[2] || "";
+    const dayOpen = jRow?.[3] !== "closed";
+    const tasks = tRows.filter(r => r[0] === date).map(r => ({ id: r[1]+Math.random(), text: r[1], done: r[2]==="true"||r[2]===true }));
+    const todayH = hRows.filter(r => r[0] === date);
+    const habits = DEFAULT_HABITS.map(name => {
+      const h = todayH.find(r => r[1] === name);
+      return { name, done: h ? h[2]==="true" : false, streak: h ? parseInt(h[3])||0 : 0 };
+    });
+    const goals = DEFAULT_GOALS.map(g => {
+      const gr = gRows.find(r => r[0] === g.name);
+      return { ...g, current: gr ? parseInt(gr[1])||0 : 0 };
+    });
+    setState({ journal, recap, dayOpen, tasks, habits, goals, syncStatus: "synced" });
+  } catch(e) { setState({ syncStatus: "error" }); }
+}
+
+async function syncToServer() {
+  setState({ syncStatus: "saving" });
+  try {
+    const { tasks, habits, goals, journal, recap, dayOpen, selectedDate: date } = state;
+    await serverAppend("journal", [[date, journal, recap, dayOpen ? "open" : "closed"]]);
+    if (tasks.length) await serverAppend("tasks", tasks.map(t => [date, t.text, String(t.done)]));
+    await serverAppend("habits", habits.map(h => [date, h.name, String(h.done), String(h.streak)]));
+    await serverAppend("goals", goals.map(g => [g.name, String(g.current), date]));
+    setState({ syncStatus: "synced" });
+  } catch { setState({ syncStatus: "error" }); }
+}
+
+async function generateRecap() {
+  setState({ recapLoading: true });
+  const { tasks, habits, goals, journal } = state;
+  const prompt = `You are a sharp, grounded coach. The user completed the following today:
+Tasks done: ${tasks.filter(t=>t.done).map(t=>t.text).join(", ")||"none"}
+Tasks missed: ${tasks.filter(t=>!t.done).map(t=>t.text).join(", ")||"none"}
+Habits done: ${habits.filter(h=>h.done).map(h=>h.name).join(", ")||"none"}
+Habits missed: ${habits.filter(h=>!h.done).map(h=>h.name).join(", ")||"none"}
+Goals: ${goals.map(g=>`${g.name}: ${g.current}/${g.stages.length}`).join("; ")}
+Journal: ${journal||"nothing written"}
+Write a 4-6 line daily recap. Direct, real, honest. Acknowledge wins without fluff. Name what was missed without shame. End with one grounded forward push. No emojis. Wolf energy, human heart.`;
+  try {
+    const r = await fetch("https://api.anthropic.com/v1/messages", {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ model: "claude-sonnet-4-20250514", max_tokens: 1000, messages: [{ role: "user", content: prompt }] })
+    });
+    const d = await r.json();
+    const recap = d.content?.find(c => c.type === "text")?.text || "Could not generate recap.";
+    setState({ recap, recapLoading: false });
+  } catch { setState({ recap: "Failed to generate recap.", recapLoading: false }); }
+}
+
+function progress() {
+  const { tasks, habits } = state;
+  const done = tasks.filter(t=>t.done).length + habits.filter(h=>h.done).length;
+  const total = tasks.length + habits.length;
+  return total === 0 ? 0 : Math.round((done/total)*100);
+}
+
+function render() {
+  const q = quoteOfDay();
+  const pct = progress();
+  const { step, syncStatus, activeTab, selectedDate, tasks, newTask, habits, goals, journal, recap, recapLoading, dayOpen, error } = state;
+
+  let html = "";
+
+  if (step === "loading") {
+    html = `<div class="loading-screen"><p style="color:#c8a84b;font-size:14px">Connecting to Wolf's Log...</p><p style="color:#555;font-size:12px">Reaching your Google Sheet</p></div>`;
+  } else if (step === "error") {
+    html = `<div class="setup-wrap"><div class="card"><p class="card-title" style="color:#e55">Connection Failed</p><p style="font-size:13px;color:#888;margin-bottom:8px">${error}</p><p style="font-size:12px;color:#555">Make sure your Apps Script is deployed with "Anyone" access.</p></div></div>`;
+  } else {
+    const syncClass = ["synced","error","saving","loading"].includes(syncStatus) ? syncStatus : "idle";
+    const syncLabel = syncStatus === "synced" ? "synced" : syncStatus === "saving" ? "saving..." : syncStatus === "loading" ? "loading..." : syncStatus === "error" ? "sync error" : "";
+
+    html = `
+    <div class="header">
+      <div class="header-top">
+        <div><p class="quote">"${q.text}"</p><p class="quote-author">— ${q.author}</p></div>
+        <span class="sync-status"><span class="sync-dot ${syncClass}"></span>${syncLabel}</span>
+      </div>
+      <div class="progress-bar"><div class="progress-fill" style="width:${pct}%"></div></div>
+      <div class="progress-label"><span>Day progress</span><span>${pct}%</span></div>
+    </div>
+
+    <div class="tabs">
+      <button class="tab ${activeTab==='today'?'active':''}" onclick="setTab('today')">Today</button>
+      <button class="tab ${activeTab==='history'?'active':''}" onclick="setTab('history')">History</button>
+      ${activeTab==='history' ? `<input type="date" value="${selectedDate}" max="${todayKey()}" onchange="changeDate(this.value)" style="width:auto;font-size:12px">` : ''}
+      ${dayOpen && activeTab==='today' ? `<button class="btn gold close-btn" onclick="closeDay()">Close my day</button>` : ''}
+      ${!dayOpen ? `<span class="day-closed">Day closed ✓</span>` : ''}
+    </div>
+
+    <div class="grid">
+      <div class="card">
+        <p class="card-title">Tasks</p>
+        <div class="add-row">
+          <input type="text" id="new-task" value="${newTask}" placeholder="Add a task..." onkeydown="if(event.key==='Enter')addTask()" oninput="state.newTask=this.value">
+          <button class="btn gold" onclick="addTask()">+</button>
+        </div>
+        ${tasks.length === 0 ? '<p style="font-size:12px;color:#444">No tasks yet.</p>' : ''}
+        ${tasks.map(t => `
+          <div class="task-row">
+            <input type="checkbox" ${t.done?'checked':''} onchange="toggleTask('${t.id}')">
+            <span style="flex:1;font-size:13px" class="${t.done?'done-text':''}">${t.text}</span>
+            <button class="remove-btn" onclick="removeTask('${t.id}')">×</button>
+          </div>`).join('')}
+      </div>
+
+      <div class="card">
+        <p class="card-title">Habits</p>
+        ${habits.map((h,i) => `
+          <div class="habit-row">
+            <div style="display:flex;align-items:center;gap:8px;flex:1">
+              <input type="checkbox" ${h.done?'checked':''} onchange="toggleHabit(${i})">
+              <span style="font-size:12px" class="${h.done?'done-text':''}">${h.name}</span>
+            </div>
+            ${h.streak > 0 ? `<span class="streak">${h.streak}d</span>` : ''}
+          </div>`).join('')}
+      </div>
+    </div>
+
+    <div class="card">
+      <p class="card-title">Goals & Milestones</p>
+      <div class="goals-grid">
+        ${goals.map((g,i) => `
+          <div>
+            <div class="goal-header">
+              <span class="goal-name">${g.name}</span>
+              <span class="goal-count">${g.current}/${g.stages.length}</span>
+            </div>
+            <div class="stage-bar">
+              ${g.stages.map((_,si) => `<div class="stage-dot ${si < g.current ? 'done' : si === g.current ? 'active' : ''}"></div>`).join('')}
+            </div>
+            <div class="goal-footer">
+              <span class="goal-stage">${g.current < g.stages.length ? g.stages[g.current] : 'Complete'}</span>
+              <div class="goal-btns">
+                ${g.current > 0 ? `<button class="btn" style="font-size:10px;padding:2px 7px" onclick="revertGoal(${i})">←</button>` : ''}
+                ${g.current < g.stages.length ? `<button class="btn gold" style="font-size:10px;padding:2px 7px" onclick="advanceGoal(${i})">→</button>` : ''}
+              </div>
+            </div>
+          </div>`).join('')}
+      </div>
+    </div>
+
+    <div class="card">
+      <p class="card-title">Journal</p>
+      <textarea placeholder="How did today go? What moved? What didn't?" oninput="state.journal=this.value">${journal}</textarea>
+      <div style="display:flex;justify-content:flex-end;margin-top:8px">
+        <button class="btn gold" onclick="generateRecap()" ${recapLoading?'disabled':''}>
+          ${recapLoading ? 'Generating...' : 'Generate my recap →'}
+        </button>
+      </div>
+      ${recap ? `<div class="recap-box">${recap}</div>` : ''}
+    </div>`;
+  }
+
+  document.getElementById("app").innerHTML = html;
+}
+
+function setTab(t) { 
+  setState({ activeTab: t, selectedDate: todayKey() }); 
+  loadFromServer(todayKey()); 
+}
+
+function changeDate(d) { 
+  setState({ selectedDate: d }); 
+  loadFromServer(d); 
+}
+
+function addTask() {
+  const input = document.getElementById("new-task");
+  const text = (input ? input.value : state.newTask).trim();
+  if (!text) return;
+  setState({ tasks: [...state.tasks, { id: Date.now().toString(), text, done: false }], newTask: "" });
+}
+
+function toggleTask(id) {
+  setState({ tasks: state.tasks.map(t => t.id===id ? {...t, done:!t.done} : t) });
+}
+
+function removeTask(id) {
+  setState({ tasks: state.tasks.filter(t => t.id!==id) });
+}
+
+function toggleHabit(i) {
+  const habits = state.habits.map((h,idx) => idx===i ? {...h, done:!h.done, streak: !h.done ? h.streak+1 : Math.max(0,h.streak-1)} : h);
+  setState({ habits });
+}
+
+function advanceGoal(i) {
+  setState({ goals: state.goals.map((g,idx) => idx===i && g.current<g.stages.length ? {...g,current:g.current+1} : g) });
+}
+
+function revertGoal(i) {
+  setState({ goals: state.goals.map((g,idx) => idx===i && g.current>0 ? {...g,current:g.current-1} : g) });
+}
+
+async function closeDay() {
+  setState({ dayOpen: false });
+  await syncToServer();
+}
+
+// Init
+(async () => {
+  render();
+  try {
+    const r = await fetch(`${SERVER_URL}?action=ping`);
+    const d = await r.json();
+    if (!d.ok) throw new Error("Server not responding");
+    setState({ step: "ready" });
+    await loadFromServer(state.selectedDate);
+  } catch(e) {
+    setState({ step: "error", error: `Could not reach server: ${e.message}` });
+  }
+})();
+</script>
+</body>
+</html>
